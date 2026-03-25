@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+prompts/logs/*.json
+prompts/agent/*.md
+prompts/task/*.md
+prompts/system/*.md
+prompts/general/*.md
+!prompts/*/.gitkeep
