@@ -86,14 +86,13 @@ class TestDeployAgent:
         assert entries[0]["slug"] == "test-prompt"
 
     def test_execute_calls_api_and_returns_result(self):
-        """Execute sends prompt to Claude API and returns response."""
-        mock_response = MagicMock()
-        mock_response.content = [MagicMock(text="Execution result here")]
-        mock_response.usage.input_tokens = 100
-        mock_response.usage.output_tokens = 200
-
-        with patch.object(self.deployer.client, 'messages') as mock_messages:
-            mock_messages.create.return_value = mock_response
+        """Execute sends prompt to LLM and returns response."""
+        with patch('superagent.deployer.llm.chat') as mock_chat:
+            mock_chat.return_value = {
+                "text": "Execution result here",
+                "tokens_in": 100,
+                "tokens_out": 200,
+            }
             result = self.deployer.execute(SAMPLE_PROMPT)
 
         assert result["response"] == "Execution result here"

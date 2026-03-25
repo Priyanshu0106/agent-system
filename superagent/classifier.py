@@ -1,7 +1,6 @@
 """Classifier Agent — detects prompt type and complexity from a one-liner."""
 import json
-import os
-from anthropic import Anthropic
+from superagent import llm
 
 CLASSIFIER_SYSTEM_PROMPT = """You are a prompt classification expert. Given a one-line idea, you must:
 
@@ -36,30 +35,34 @@ Respond ONLY with valid JSON in this exact format:
 
 
 class ClassifierAgent:
-    def __init__(self, model: str = "claude-sonnet-4-20250514"):
-        self.model = model
-        self.client = Anthropic()
+    def __init__(self, model: str = None):
+        self.model = model or llm.MODELS["fast"]
 
     def _call_llm(self, idea: str) -> str:
-        """Call Claude API to classify the idea."""
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=500,
+        """Call LLM to classify the idea."""
+        result = llm.chat(
             system=CLASSIFIER_SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": idea}]
+            user=idea,
+            model=self.model,
+            max_tokens=500
         )
-        return response.content[0].text
+        return result["text"]
 
     def classify(self, idea: str) -> dict:
         """Classify a one-liner idea into type, complexity, and review mode."""
         raw = self._call_llm(idea)
-        result = json.loads(raw)
+        # Strip markdown code fences if present
+        raw = raw.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1] if "\n" in raw else raw[3:]
+        if raw.endswith("```"):
+            raw = raw[:-3]
+        raw = raw.strip()
 
-        # Enforce review_mode logic
+        result = json.loads(raw)
         result["original"] = idea
         if result["complexity"] <= 4:
             result["review_mode"] = "auto"
         else:
             result["review_mode"] = "manual"
-
         return result

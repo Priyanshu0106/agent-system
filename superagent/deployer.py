@@ -1,19 +1,17 @@
-"""Deploy Agent — saves prompts to library, handles review, executes via Claude API."""
+"""Deploy Agent — saves prompts to library, handles review, executes via OpenRouter."""
 import json
 import os
 import re
 import time
 from datetime import datetime
-from anthropic import Anthropic
+from superagent import llm
 
 
 class DeployAgent:
-    def __init__(self, prompts_dir: str = None, model: str = "claude-opus-4-20250514"):
+    def __init__(self, prompts_dir: str = None):
         if prompts_dir is None:
             prompts_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "prompts")
         self.prompts_dir = prompts_dir
-        self.model = model
-        self.client = Anthropic()
         self._ensure_dirs()
 
     def _ensure_dirs(self):
@@ -91,18 +89,14 @@ class DeployAgent:
         raise FileNotFoundError(f"No prompt found with slug: {slug}")
 
     def execute(self, prompt: str) -> dict:
-        """Execute a prompt via Claude API. Returns response + metrics."""
+        """Execute a prompt via OpenRouter. Returns response + metrics."""
         start = time.time()
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=4096,
-            messages=[{"role": "user", "content": prompt}]
-        )
+        result = llm.chat(system="", user=prompt, max_tokens=4096)
         latency = round(time.time() - start, 2)
         return {
-            "response": response.content[0].text,
-            "tokens_in": response.usage.input_tokens,
-            "tokens_out": response.usage.output_tokens,
+            "response": result["text"],
+            "tokens_in": result["tokens_in"],
+            "tokens_out": result["tokens_out"],
             "latency": latency
         }
 
